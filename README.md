@@ -150,3 +150,18 @@ This kit orchestrates **[google-maps-scraper](https://github.com/gosom/google-ma
 **Georgios Komninos**, used under the MIT License. The kit's own code is MIT licensed too. Full
 attribution in **[CREDITS.md](CREDITS.md)**. Please respect Google's Terms of Service and applicable
 data-protection law (GDPR/CCPA) when using scraped data — see the Safety section in the skill.
+# Ferramenta Hermes — piloto Fortaleza
+
+`scripts/maps_tool.py` registra a ferramenta `pesquisar_negocios_maps` no toolset
+`maps_research`. Instale esse arquivo como `__init__.py` de um plugin Hermes,
+com `scripts/scrape.py` ao lado e um manifesto `plugin.yaml` declarando a ferramenta.
+Habilite o plugin e adicione o toolset apenas ao perfil local de trabalho.
+O backend MapScrapKit precisa estar acessível ao host do Hermes pelo
+`SCRAPER_BASE_URL` (padrão `http://localhost:8080`).
+
+O piloto aceita Aldeota, Meireles, Cocó, Guararapes e De Lourdes. O CSV em
+`$HERMES_HOME/maps-resultados` traz contato comercial, avaliações, links de redes
+com origem separada e um rascunho por negócio. Redes da ficha dependem dos
+campos efetivamente presentes no CSV do backend. Na falta delas, a ferramenta
+consulta em paralelo a página pública do site, sem seguir redirecionamentos.
+Campos ausentes ficam vazios. O resumo mostra cobertura e bairros com falha.
