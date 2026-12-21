@@ -84,7 +84,8 @@ def scrape_area(category, bairro):
     job = json.loads(data)["id"]
     if not isinstance(job, str) or not job or not job.replace("-", "").isalnum():
         raise ValueError("ID inválido")
-    deadline = time.monotonic() + 100
+    # The web backend may serialize jobs. Its execution limit excludes queue time.
+    deadline = time.monotonic() + 420
     while time.monotonic() < deadline:
         _, data = scrape.req("GET", f"/api/v1/jobs/{job}")
         status = json.loads(data).get("Status")
