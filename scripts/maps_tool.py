@@ -127,7 +127,18 @@ def run(category, bairros, output_dir, limit=25):
                     rows.append(prepare_row(raw, bairro))
     if len(failures) == len(bairros):
         raise RuntimeError("Todas as buscas falharam")
-    rows = rows[:limit]
+    groups = {b: iter([r for r in rows if r["bairro_busca"] == b]) for b in bairros}
+    selected = []
+    while groups and len(selected) < limit:
+        for bairro, group in list(groups.items()):
+            row = next(group, None)
+            if row is None:
+                del groups[bairro]
+            else:
+                selected.append(row)
+                if len(selected) == limit:
+                    break
+    rows = selected
     pending = [r for r in rows if not r["redes_google"] and r["website"]]
     with ThreadPoolExecutor(max_workers=4) as pool:
         for row, html in zip(pending, pool.map(public_html, (r["website"] for r in pending))):
