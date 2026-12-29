@@ -165,3 +165,5 @@ com origem separada e um rascunho por negócio. Redes da ficha dependem dos
 campos efetivamente presentes no CSV do backend. Na falta delas, a ferramenta
 consulta em paralelo a página pública do site, sem seguir redirecionamentos.
 Campos ausentes ficam vazios. O resumo mostra cobertura e bairros com falha.
+
+[Reinstalar a integração Telegram e Orca AWS](integrations/hermes-telegram/README.md)

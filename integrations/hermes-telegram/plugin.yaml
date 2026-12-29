@@ -1,0 +1,5 @@
+name: maps-scrap-kit-local
+version: 0.2.0
+description: Pesquisa Google Maps pelo Orca e devolve CSV ao Hermes.
+provides_tools:
+  - pesquisar_negocios_maps

@@ -1,0 +1,6 @@
+{
+  "orca_executable": "C:/caminho/para/orca.exe",
+  "environment": "nome-do-servidor-pareado",
+  "workspace": "id:SELETOR-EXATO-DO-WORKSPACE",
+  "remote_runner": "/home/hermes/maps-scrap-kit/scripts/orca_maps_runner.py"
+}
