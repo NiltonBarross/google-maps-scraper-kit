@@ -36,7 +36,7 @@ def search(args):
                     "--title", f"Maps {request_id}", "--command", remote_command)["terminal"]
     frame = re.compile(rf"MR{request_id}:(\d{{4}}|END):([A-Za-z0-9+/=]+)")
     chunks = {}
-    deadline = time.monotonic() + 950
+    deadline = time.monotonic() + (2700 if args["limite"] > 50 else 950)
     while time.monotonic() < deadline:
         result = orca(config, "terminal", "read", "--terminal", terminal["handle"], "--limit", "2000")
         rows = "\n".join(result["terminal"]["tail"])
@@ -69,7 +69,7 @@ def consultar(args, **kwargs):
     if (not isinstance(categoria, str) or not 1 <= len(categoria.strip()) <= 80
             or not isinstance(bairros, list) or not 1 <= len(bairros) <= 5
             or any(b not in NEIGHBORHOODS for b in bairros)
-            or type(limite) is not int or not 1 <= limite <= 50):
+            or type(limite) is not int or not 1 <= limite <= 100):
         return json.dumps({"erro": "Categoria, bairros ou limite fora do escopo."})
     if not LOCK.acquire(blocking=False):
         return json.dumps({"erro": "Já existe uma pesquisa em andamento."})
@@ -90,6 +90,6 @@ def register(ctx):
                 "parameters": {"type": "object", "properties": {
                     "categoria": {"type": "string"},
                     "bairros": {"type": "array", "items": {"type": "string", "enum": list(NEIGHBORHOODS)}},
-                    "limite": {"type": "integer", "minimum": 1, "maximum": 50}},
+                    "limite": {"type": "integer", "minimum": 1, "maximum": 100}},
                     "additionalProperties": False}},
         handler=consultar, default_platforms=("cli", "telegram"))

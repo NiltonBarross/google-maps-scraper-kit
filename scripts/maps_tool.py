@@ -20,6 +20,10 @@ except ImportError:
     import scrape
 
 NEIGHBORHOODS = ("Aldeota", "Meireles", "Cocó", "Guararapes", "De Lourdes")
+MAX_RESULTS = 100
+CLINIC_VARIANTS = ("clínica médica", "clínica odontológica",
+                   "clínica de fisioterapia", "clínica dermatológica",
+                   "clínica de diagnóstico por imagem")
 FIELDS = ("bairro_busca", "title", "phone", "address", "review_rating",
           "review_count", "website", "link", "redes_google", "redes_site",
           "rascunho_abordagem")
@@ -105,28 +109,45 @@ def csv_cell(value):
     return "'" + value if value.lstrip().startswith(("=", "+", "-", "@")) else value
 
 
+def search_terms(category):
+    normalized = category.strip().casefold()
+    if normalized in {"clínica", "clínicas", "clinica", "clinicas"}:
+        return (category, *CLINIC_VARIANTS)
+    return (category,)
+
+
 def run(category, bairros, output_dir, limit=25):
     scrape.req("GET", "/api/v1/jobs")
     rows, failures, seen = [], [], set()
+    executed, succeeded = 0, 0
+    terms = search_terms(category) if limit > 50 else (category,)
     with ThreadPoolExecutor(max_workers=2) as pool:
-        jobs = [(b, pool.submit(scrape_area, category, b)) for b in bairros]
-        for bairro, job in jobs:
-            try:
-                candidates = job.result()
-            except Exception:
-                failures.append(bairro)
-                continue
-            for raw in candidates:
-                # Google may return adjacent neighborhoods. Require address evidence.
-                if not raw.get("title") or bairro.casefold() not in (raw.get("address") or "").casefold():
+        for term in terms:
+            jobs = [(b, pool.submit(scrape_area, term, b)) for b in bairros]
+            executed += len(jobs)
+            for bairro, job in jobs:
+                try:
+                    candidates = job.result()
+                except Exception:
+                    failures.append({"bairro": bairro, "consulta": term})
                     continue
-                key = raw.get("place_id") or raw.get("cid") or (
-                    raw["title"].casefold(), raw["address"].casefold())
-                if key not in seen:
-                    seen.add(key)
+                succeeded += 1
+                for raw in candidates:
+                    if not raw.get("title") or bairro.casefold() not in (raw.get("address") or "").casefold():
+                        continue
+                    identity = raw.get("place_id") or raw.get("cid")
+                    address_key = (raw["title"].strip().casefold(), raw["address"].strip().casefold())
+                    if address_key in seen or (identity and identity in seen):
+                        continue
+                    seen.add(address_key)
+                    if identity:
+                        seen.add(identity)
                     rows.append(prepare_row(raw, bairro))
-    if len(failures) == len(bairros):
+            if len(rows) >= limit:
+                break
+    if not succeeded:
         raise RuntimeError("Todas as buscas falharam")
+    found = len(rows)
     groups = {b: iter([r for r in rows if r["bairro_busca"] == b]) for b in bairros}
     selected = []
     while groups and len(selected) < limit:
@@ -149,7 +170,12 @@ def run(category, bairros, output_dir, limit=25):
         writer = csv.DictWriter(file, fieldnames=FIELDS)
         writer.writeheader()
         writer.writerows({key: csv_cell(value) for key, value in r.items()} for r in rows)
-    return {"csv": str(path), "total": len(rows), "bairros_com_falha": failures,
+    return {"csv": str(path), "total": len(rows), "meta": limit,
+            "encontrados_unicos": found, "consultas_executadas": executed,
+            "situacao": ("meta_atingida" if found >= limit else
+                         "busca_parcial_com_falhas" if failures else "plano_de_busca_esgotado"),
+            "bairros_com_falha": list(dict.fromkeys(f["bairro"] for f in failures)),
+            "consultas_com_falha": failures,
             "por_bairro_busca": {b: sum(r["bairro_busca"] == b for r in rows) for b in bairros},
             "com_telefone": sum(bool(r["phone"]) for r in rows),
             "com_avaliacao": sum(bool(r["review_rating"]) for r in rows),
@@ -166,7 +192,7 @@ def consultar(args, **kwargs):
     if (not isinstance(category, str) or not 1 <= len(category.strip()) <= 80
             or not isinstance(bairros, list) or not 1 <= len(bairros) <= 5
             or any(b not in NEIGHBORHOODS for b in bairros)
-            or type(limit) is not int or not 1 <= limit <= 50):
+            or type(limit) is not int or not 1 <= limit <= MAX_RESULTS):
         return json.dumps({"erro": "Categoria, bairros ou limite fora do escopo do piloto."})
     try:
         path = Path(os.environ.get("HERMES_HOME") or Path.home() / ".hermes") / "maps-resultados"
@@ -184,6 +210,6 @@ def register(ctx):
                 "parameters": {"type": "object", "properties": {
                     "categoria": {"type": "string"},
                     "bairros": {"type": "array", "items": {"type": "string", "enum": list(NEIGHBORHOODS)}},
-                    "limite": {"type": "integer", "minimum": 1, "maximum": 50}},
+                    "limite": {"type": "integer", "minimum": 1, "maximum": MAX_RESULTS}},
                     "additionalProperties": False}},
         handler=consultar, default_platforms=("cli",))

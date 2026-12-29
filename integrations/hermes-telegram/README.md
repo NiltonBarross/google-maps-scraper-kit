@@ -1,6 +1,6 @@
 # Reinstalar a integração Telegram → Orca AWS
 
-O gateway Hermes no Windows recebe o pedido. A ferramenta inicia um comando fixo no workspace do Orca na AWS, recolhe o CSV e prepara o anexo para o gateway entregar no Telegram.
+O gateway Hermes no Windows recebe o pedido. A ferramenta inicia um comando fixo no workspace do Orca na AWS, recolhe o CSV e prepara o anexo para o gateway entregar no Telegram. Para metas de 51 a 100 clínicas genéricas, a ferramenta tenta consultas por tipo de clínica. Use o Orca para rodadas grandes enquanto a conclusão em uma única mensagem no Telegram não estiver validada.
 
 1. **AWS.** Como usuário do Hermes, clone este fork na branch `hermes-clinicas-fase-1` ou atualize o checkout limpo com `git pull --ff-only`. Se houver um runner local não rastreado com o mesmo nome, guarde-o fora do checkout antes do pull. Suba o backend conforme [SETUP.md](../../SETUP.md) e valide `curl -fsS http://127.0.0.1:8080/api/v1/jobs`. Anote o caminho absoluto de `scripts/orca_maps_runner.py` no servidor. O Orca precisa abrir o workspace como um usuário com acesso ao checkout e ao backend.
 2. **Windows.** Pare o gateway. Salve uma cópia do plugin e do `config.yaml` fora de pastas sincronizadas. Copie `__init__.py` e `plugin.yaml` para `%LOCALAPPDATA%\hermes\plugins\maps-scrap-kit-local`, ou para a pasta de plugins do perfil usado pelo gateway se ele usa outro `HERMES_HOME`. Mantenha apenas um plugin registrando `pesquisar_negocios_maps`.
